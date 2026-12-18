@@ -4,14 +4,16 @@ import { useState } from "react";
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:4000";
 
+const INITIAL_MESSAGE = {
+  role: "assistant",
+  content:
+    "Hello. I'm ET Autopilot, the intelligent business assistant for E.T Tech. I can help with marketing, content strategy, market research, customer acquisition and business growth. What are we working on?"
+};
+
 export default function AgentChat() {
   const [message, setMessage] = useState("");
   const [conversation, setConversation] = useState([
-    {
-      role: "assistant",
-      content:
-        "Hello. I'm ET Autopilot. I'm being prepared to help E.T Tech with marketing, business growth, content strategy and customer acquisition."
-    }
+    INITIAL_MESSAGE
   ]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -24,14 +26,18 @@ export default function AgentChat() {
     if (!trimmedMessage || loading) return;
 
     setError("");
-
-    setConversation((previous) => [
-      ...previous,
-      { role: "user", content: trimmedMessage }
-    ]);
-
     setMessage("");
     setLoading(true);
+
+    const updatedConversation = [
+      ...conversation,
+      {
+        role: "user",
+        content: trimmedMessage
+      }
+    ];
+
+    setConversation(updatedConversation);
 
     try {
       const response = await fetch(`${API_URL}/api/agent/chat`, {
@@ -40,7 +46,9 @@ export default function AgentChat() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          message: trimmedMessage
+          messages: updatedConversation
+            .filter((item) => item !== INITIAL_MESSAGE)
+            .map(({ role, content }) => ({ role, content }))
         })
       });
 
@@ -67,7 +75,7 @@ export default function AgentChat() {
         {
           role: "assistant",
           content:
-            "I couldn't complete that request. Please check the connection and AI provider configuration."
+            "I couldn't complete that request. Please check the API connection and AI provider configuration."
         }
       ]);
     } finally {
@@ -75,17 +83,36 @@ export default function AgentChat() {
     }
   }
 
+  function startNewConversation() {
+    if (loading) return;
+
+    setConversation([INITIAL_MESSAGE]);
+    setMessage("");
+    setError("");
+  }
+
   return (
     <section className="agent-chat">
       <div className="agent-chat-header">
         <div>
           <h2>ET Autopilot</h2>
-          <p>Your E.T Tech business assistant</p>
+          <p>Your E.T Tech business intelligence assistant</p>
         </div>
 
-        <span className="agent-status">
-          {loading ? "Thinking..." : "Development mode"}
-        </span>
+        <div className="agent-chat-actions">
+          <span className="agent-status">
+            {loading ? "Thinking..." : "Ready"}
+          </span>
+
+          <button
+            type="button"
+            className="new-chat-button"
+            onClick={startNewConversation}
+            disabled={loading}
+          >
+            New chat
+          </button>
+        </div>
       </div>
 
       <div className="agent-chat-messages">
@@ -133,7 +160,8 @@ export default function AgentChat() {
       </form>
 
       <p className="chat-disclaimer">
-        AI responses require a configured and working AI provider.
+        Conversation context is sent with each message. AI responses
+        require a configured and working AI provider.
       </p>
     </section>
   );
