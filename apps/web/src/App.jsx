@@ -204,20 +204,93 @@ function Agents() {
   );
 }
 
+
 function ContentStudio() {
   const [idea, setIdea] = useState("");
   const [platform, setPlatform] = useState("Facebook");
   const [ideas, setIdeas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  function saveIdea(event) {
+  async function loadIdeas() {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API_URL}/api/content-ideas`);
+
+      if (!response.ok) {
+        throw new Error("Could not retrieve saved ideas.");
+      }
+
+      const result = await response.json();
+      setIdeas(result.data || []);
+    } catch (err) {
+      setError(err.message || "Unable to connect to the backend.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadIdeas();
+  }, []);
+
+  async function saveIdea(event) {
     event.preventDefault();
+
     if (!idea.trim()) return;
 
-    setIdeas((current) => [
-      { id: Date.now(), text: idea.trim(), platform },
-      ...current
-    ]);
-    setIdea("");
+    setSaving(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API_URL}/api/content-ideas`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          text: idea.trim(),
+          platform
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to save idea.");
+      }
+
+      setIdeas((current) => [result.data, ...current]);
+      setIdea("");
+    } catch (err) {
+      setError(err.message || "Unable to save idea.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeIdea(id) {
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/content-ideas/${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to delete idea.");
+      }
+
+      setIdeas((current) => current.filter((item) => item.id !== id));
+    } catch (err) {
+      setError(err.message || "Unable to delete idea.");
+    }
   }
 
   return (
@@ -225,12 +298,13 @@ function ContentStudio() {
       <SectionHeading
         eyebrow="CREATIVE WORKSPACE"
         title="Content studio"
-        description="Capture campaign ideas before turning them into finished content."
+        description="Capture and organise campaign ideas for E.T Tech."
       />
 
       <div className="panel content-form-panel">
         <form onSubmit={saveIdea}>
           <label htmlFor="content-platform">Target platform</label>
+
           <select
             id="content-platform"
             value={platform}
@@ -242,40 +316,73 @@ function ContentStudio() {
           </select>
 
           <label htmlFor="content-idea">Content idea</label>
+
           <textarea
             id="content-idea"
             value={idea}
             onChange={(event) => setIdea(event.target.value)}
             placeholder="Describe a campaign, video or post idea..."
             rows="5"
+            maxLength={5000}
           />
 
-          <button className="primary-button" type="submit">
-            Save idea
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={saving || !idea.trim()}
+          >
+            {saving ? "Saving..." : "Save idea"}
           </button>
         </form>
       </div>
 
       <div className="panel">
-        <h3>Saved ideas in this session</h3>
-        {ideas.length === 0 ? (
-          <p className="muted">No ideas saved yet.</p>
+        <div className="panel-heading">
+          <h3>Saved content ideas</h3>
+
+          <button
+            className="primary-button"
+            type="button"
+            onClick={loadIdeas}
+            disabled={loading}
+          >
+            Refresh
+          </button>
+        </div>
+
+        {error && <p className="notice">{error}</p>}
+
+        {loading ? (
+          <p className="muted">Loading saved ideas...</p>
+        ) : ideas.length === 0 ? (
+          <p className="muted">No content ideas saved yet.</p>
         ) : (
           ideas.map((item) => (
             <div className="idea-row" key={item.id}>
-              <span className="live-tag">{item.platform}</span>
-              <p>{item.text}</p>
+              <div>
+                <span className="live-tag">{item.platform}</span>
+                <p>{item.text}</p>
+                <small className="muted">
+                  {new Date(item.createdAt).toLocaleString()}
+                </small>
+              </div>
+
+              <button
+                className="delete-button"
+                type="button"
+                onClick={() => removeIdea(item.id)}
+              >
+                Delete
+              </button>
             </div>
           ))
         )}
-        <p className="notice">
-          These ideas are temporary and will disappear when the page is
-          refreshed. Persistent storage will be added later.
-        </p>
       </div>
     </>
   );
 }
+
+  
 
 function Growth() {
   return (
