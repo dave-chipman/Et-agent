@@ -8,6 +8,7 @@ import {
   deleteContentIdea
 } from "./services/contentStore.js";
 import { getCompanyKnowledge } from "./services/knowledgeService.js";
+import { generateAIResponse } from "./services/aiService.js";
 
 const router = Router();
 
@@ -198,6 +199,53 @@ router.get("/agent/instructions", (_req, res) => {
     });
   }
 });
+
+
+router.post("/agent/chat", async (req, res) => {
+  try {
+    const message = req.body?.message;
+
+    if (typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: "Please provide a message."
+      });
+    }
+
+    if (message.length > 5000) {
+      return res.status(400).json({
+        success: false,
+        error: "Messages cannot exceed 5000 characters."
+      });
+    }
+
+    const systemPrompt = buildAgentSystemPrompt();
+
+    const result = await generateAIResponse({
+      systemPrompt,
+      messages: [
+        {
+          role: "user",
+          content: message.trim()
+        }
+      ]
+    });
+
+    if (!result.success) {
+      return res.status(503).json(result);
+    }
+
+    return res.json(result);
+  } catch (error) {
+    console.error("Agent chat error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "The agent could not process your message."
+    });
+  }
+});
+
 
 
 export default router;
