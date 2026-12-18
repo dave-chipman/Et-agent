@@ -1,15 +1,14 @@
 
 import express from "express";
 import cors from "cors";
-import fs from "node:fs";
 import path from "node:path";
+import fs from "node:fs";
 
 import apiRoutes from "./routes.js";
 import { generalRateLimit } from "./middleware/rateLimit.js";
+import { knowledgeDirectory } from "./services/knowledgePaths.js";
 
 const app = express();
-
-const projectRoot = path.resolve(process.cwd(), "../..");
 
 const allowedOrigin =
   process.env.FRONTEND_URL || "http://localhost:5173";
@@ -41,8 +40,7 @@ app.get("/api/health", generalRateLimit, (_req, res) => {
 });
 
 const companyProfilePath = path.join(
-  projectRoot,
-  "knowledge",
+  knowledgeDirectory,
   "et-tech-profile.json"
 );
 
