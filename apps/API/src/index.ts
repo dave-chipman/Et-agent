@@ -4,6 +4,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import fs from "node:fs";
 import path from "node:path";
+import apiRoutes from "./routes.js";
 
 
 // Resolve project directories
@@ -23,6 +24,7 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: "1mb" }));
+app.use("/api", apiRoutes);
 
 // Company knowledge file
 const companyProfilePath = path.join(
