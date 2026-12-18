@@ -470,12 +470,118 @@ function Placeholder({ section }) {
   );
 }
 
+
+function LoginScreen({ onLogin }) {
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleLogin(event) {
+    event.preventDefault();
+
+    if (!password.trim()) {
+      setError("Enter your dashboard password.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Login failed.");
+      }
+
+      setPassword("");
+      onLogin();
+    } catch (err) {
+      setError(err.message || "Unable to connect to the server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="login-screen">
+      <div className="login-card">
+        <div className="brand-icon">ET</div>
+        <span className="eyebrow">E.T TECH / PRIVATE WORKSPACE</span>
+        <h1>ET Autopilot</h1>
+        <p>Sign in to access your intelligent business workspace.</p>
+
+        <form onSubmit={handleLogin}>
+          <label htmlFor="admin-password">Dashboard password</label>
+
+          <input
+            id="admin-password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Enter your password"
+            autoComplete="current-password"
+            required
+          />
+
+          {error && <p className="login-error">{error}</p>}
+
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? "Signing in..." : "Access dashboard"}
+          </button>
+        </form>
+
+        <small>SECURED WORKSPACE · POWERED BY E.T TECH</small>
+      </div>
+    </div>
+  );
+}
+
+
+
+
+  
 export default function App() {
   const [activePage, setActivePage] = useState("overview");
   const [apiStatus, setApiStatus] = useState("Checking...");
   const [profile, setProfile] = useState(null);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  async function checkSession() {
+    try {
+      const response = await fetch(`${API_URL}/api/auth/session`, {
+        credentials: "same-origin"
+      });
+
+      setAuthenticated(response.ok);
+    } catch {
+      setAuthenticated(false);
+    } finally {
+      setCheckingAuth(false);
+    }
+  }
 
   useEffect(() => {
+    checkSession();
+  }, []);
+
+  useEffect(() => {
+    if (!authenticated) return;
+
     async function loadBackend() {
       try {
         const [healthResponse, profileResponse] = await Promise.all([
@@ -499,7 +605,44 @@ export default function App() {
     }
 
     loadBackend();
-  }, []);
+  }, [authenticated]);
+
+  async function logout() {
+    try {
+      await fetch(`${API_URL}/api/auth/logout`, {
+        method: "POST",
+        credentials: "same-origin"
+      });
+    } finally {
+      setAuthenticated(false);
+      setActivePage("overview");
+      setProfile(null);
+      setApiStatus("Checking...");
+    }
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="login-screen">
+        <div className="login-card">
+          <div className="brand-icon">ET</div>
+          <h2>Checking secure session...</h2>
+          <p>Please wait.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <LoginScreen
+        onLogin={() => {
+          setAuthenticated(true);
+          setActivePage("overview");
+        }}
+      />
+    );
+  }
 
   const activeLabel =
     navigation.find((item) => item.id === activePage)?.label || "Overview";
@@ -545,7 +688,9 @@ export default function App() {
           {navigation.map((item) => (
             <button
               key={item.id}
-              className={activePage === item.id ? "nav-item active" : "nav-item"}
+              className={
+                activePage === item.id ? "nav-item active" : "nav-item"
+              }
               onClick={() => setActivePage(item.id)}
             >
               <span className="nav-icon">{item.icon}</span>
@@ -556,7 +701,13 @@ export default function App() {
 
         <div className="sidebar-bottom">
           <div className="system-indicator">
-            <span className={apiStatus === "Connected" ? "indicator-dot online" : "indicator-dot"} />
+            <span
+              className={
+                apiStatus === "Connected"
+                  ? "indicator-dot online"
+                  : "indicator-dot"
+              }
+            />
             <span>Backend {apiStatus}</span>
           </div>
           <div className="sidebar-footer">E.T TECH © 2026</div>
@@ -569,8 +720,16 @@ export default function App() {
             <span className="breadcrumb">ET AUTOPILOT /</span>
             <strong>{activeLabel}</strong>
           </div>
+
           <div className="topbar-right">
             <span className="workspace-chip">E.T Tech Workspace</span>
+            <button
+              className="logout-button"
+              type="button"
+              onClick={logout}
+            >
+              Log out
+            </button>
             <div className="user-avatar">ET</div>
           </div>
         </header>
