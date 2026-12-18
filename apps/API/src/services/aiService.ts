@@ -21,38 +21,68 @@ const REQUEST_TIMEOUT = 60000;
 const MAX_RESPONSE_SIZE = 1024 * 1024;
 const MAX_OUTPUT_CHARACTERS = 12000;
 
+const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+
 export function getAIConfiguration() {
-  const provider = process.env.AI_PROVIDER?.trim() || "";
+  const provider = process.env.AI_PROVIDER?.trim().toLowerCase() || "";
   const apiKey = process.env.AI_API_KEY?.trim() || "";
   const model = process.env.AI_MODEL?.trim() || "";
   const baseURL = process.env.AI_BASE_URL?.trim() || "";
 
-  let validBaseURL = false;
-
-  try {
-    const parsedURL = new URL(baseURL);
-
-    validBaseURL =
-      parsedURL.protocol === "https:" &&
-      !parsedURL.username &&
-      !parsedURL.password &&
-      !parsedURL.search &&
-      !parsedURL.hash;
-  } catch {
-    validBaseURL = false;
-  }
+  const configured =
+    provider === "groq" &&
+    Boolean(apiKey) &&
+    Boolean(model) &&
+    baseURL.replace(/\/+$/, "") === GROQ_BASE_URL;
 
   return {
-    configured: Boolean(
-      provider &&
-      apiKey &&
-      model &&
-      validBaseURL
-    ),
+    configured,
     provider: provider || null,
     model: model || null,
-    baseURL: validBaseURL ? baseURL.replace(/\/+$/, "") : ""
+    baseURL: configured ? GROQ_BASE_URL : ""
   };
+}
+
+async function readLimitedResponse(
+  response: Response
+): Promise<string> {
+  const reader = response.body?.getReader();
+
+  if (!reader) {
+    throw new Error("AI provider returned an empty response.");
+  }
+
+  const chunks: Uint8Array[] = [];
+  let totalSize = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+
+      if (done) break;
+
+      totalSize += value.byteLength;
+
+      if (totalSize > MAX_RESPONSE_SIZE) {
+        await reader.cancel();
+        throw new Error("AI response exceeded the size limit.");
+      }
+
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalSize);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder().decode(combined);
 }
 
 export async function generateAIResponse(
@@ -65,49 +95,57 @@ export async function generateAIResponse(
       success: false,
       provider: configuration.provider,
       model: configuration.model,
-      error: "AI provider configuration is incomplete or invalid."
+      error: "Groq AI configuration is incomplete or invalid."
     };
   }
 
   try {
-    const endpoint =
-      `${configuration.baseURL}/chat/completions`;
+    const apiKey = process.env.AI_API_KEY?.trim();
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.AI_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: configuration.model,
-        messages: [
-          {
-            role: "system",
-            content: request.systemPrompt
-          },
-          ...request.messages
-        ],
-        temperature: 0.7,
-        max_tokens: 1200
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT)
-    });
+    const response = await fetch(
+      `${GROQ_BASE_URL}/chat/completions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: configuration.model,
+          messages: [
+            {
+              role: "system",
+              content: request.systemPrompt
+            },
+            ...request.messages
+          ],
+          temperature: 0.7,
+          max_tokens: 1200
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT)
+      }
+    );
 
     if (!response.ok) {
-      // Do not log provider response bodies or credentials.
       console.error(
-        `AI provider request failed with HTTP ${response.status}.`
+        `Groq request failed with HTTP ${response.status}.`
       );
+
+      let errorMessage = "The AI provider could not process the request.";
+
+      if (response.status === 401 || response.status === 403) {
+        errorMessage = "Groq rejected the API credentials.";
+      } else if (response.status === 429) {
+        errorMessage = "Groq usage limit reached. Please try again later.";
+      } else if (response.status >= 500) {
+        errorMessage = "Groq is temporarily unavailable.";
+      }
 
       return {
         success: false,
-        provider: configuration.provider,
+        provider: "groq",
         model: configuration.model,
-        error:
-          response.status === 429
-            ? "The AI provider usage limit has been reached. Please try again later."
-            : `The AI provider returned HTTP ${response.status}.`
+        error: errorMessage
       };
     }
 
@@ -115,26 +153,19 @@ export async function generateAIResponse(
       response.headers.get("content-length") || 0
     );
 
-    if (contentLength > MAX_RESPONSE_SIZE) {
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > MAX_RESPONSE_SIZE
+    ) {
       return {
         success: false,
-        provider: configuration.provider,
+        provider: "groq",
         model: configuration.model,
-        error: "The AI provider response was too large."
+        error: "AI response exceeded the size limit."
       };
     }
 
-    const responseText = await response.text();
-
-    if (responseText.length > MAX_RESPONSE_SIZE) {
-      return {
-        success: false,
-        provider: configuration.provider,
-        model: configuration.model,
-        error: "The AI provider response exceeded the size limit."
-      };
-    }
-
+    const responseText = await readLimitedResponse(response);
     const result = JSON.parse(responseText);
 
     const content = result?.choices?.[0]?.message?.content;
@@ -142,32 +173,36 @@ export async function generateAIResponse(
     if (typeof content !== "string" || !content.trim()) {
       return {
         success: false,
-        provider: configuration.provider,
+        provider: "groq",
         model: configuration.model,
-        error: "The AI provider returned an empty response."
+        error: "Groq returned an empty response."
       };
     }
 
     return {
       success: true,
-      provider: configuration.provider,
+      provider: "groq",
       model: configuration.model,
       content: content.trim().slice(0, MAX_OUTPUT_CHARACTERS)
     };
+
   } catch (error) {
     console.error(
-      "AI connection failed:",
+      "Groq connection error:",
       error instanceof Error ? error.name : "Unknown error"
     );
 
     return {
       success: false,
-      provider: configuration.provider,
+      provider: "groq",
       model: configuration.model,
       error:
         error instanceof Error && error.name === "TimeoutError"
-          ? "The AI request timed out. Please try again."
-          : "Unable to connect to the AI provider."
+          ? "The AI request timed out."
+          : error instanceof Error &&
+              error.message.includes("size limit")
+            ? "The AI response exceeded the size limit."
+            : "Unable to connect to Groq."
     };
   }
 }
