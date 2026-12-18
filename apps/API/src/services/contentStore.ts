@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { getStore } from "@netlify/blobs";
 
 export interface ContentIdea {
   id: string;
@@ -13,7 +14,13 @@ export interface ContentIdea {
 const dataDirectory = path.resolve(process.cwd(), "data");
 const dataFile = path.join(dataDirectory, "content-ideas.json");
 
-function ensureStorage(): void {
+const useNetlifyStorage = process.env.NETLIFY === "true";
+
+const blobStore = useNetlifyStorage
+  ? getStore("et-autopilot-content")
+  : null;
+
+function ensureLocalStorage(): void {
   fs.mkdirSync(dataDirectory, { recursive: true });
 
   if (!fs.existsSync(dataFile)) {
@@ -21,8 +28,8 @@ function ensureStorage(): void {
   }
 }
 
-function readStorage(): ContentIdea[] {
-  ensureStorage();
+function readLocalStorage(): ContentIdea[] {
+  ensureLocalStorage();
 
   try {
     const contents = fs.readFileSync(dataFile, "utf-8");
@@ -50,14 +57,15 @@ function readStorage(): ContentIdea[] {
     return parsed as ContentIdea[];
   } catch (error) {
     console.error("Content storage could not be read:", error);
+
     throw new Error(
       "Unable to read content storage. Existing data has been protected."
     );
   }
 }
 
-function writeStorage(ideas: ContentIdea[]): void {
-  ensureStorage();
+function writeLocalStorage(ideas: ContentIdea[]): void {
+  ensureLocalStorage();
 
   const temporaryFile = path.join(
     dataDirectory,
@@ -78,26 +86,47 @@ function writeStorage(ideas: ContentIdea[]): void {
     }
 
     console.error("Unable to save content ideas:", error);
+
     throw new Error("Unable to save content ideas.");
   }
 }
 
-export function getContentIdeas(): ContentIdea[] {
-  return readStorage();
+export async function getContentIdeas(): Promise<ContentIdea[]> {
+  if (!blobStore) {
+    return readLocalStorage();
+  }
+
+  const { blobs } = await blobStore.list({
+    prefix: "idea-"
+  });
+
+  const ideas = await Promise.all(
+    blobs.map(async (blob) => {
+      const idea = await blobStore.get(blob.key, {
+        type: "json"
+      });
+
+      return idea as ContentIdea | null;
+    })
+  );
+
+  return ideas
+    .filter((idea): idea is ContentIdea => idea !== null)
+    .sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
 }
 
-export function saveContentIdea(
+export async function saveContentIdea(
   text: string,
   platform: string
-): ContentIdea {
+): Promise<ContentIdea> {
   const cleanText = text.trim();
   const cleanPlatform = platform.trim();
 
   if (!cleanText || !cleanPlatform) {
     throw new Error("Content text and platform are required.");
   }
-
-  const ideas = readStorage();
 
   const newIdea: ContentIdea = {
     id: randomUUID(),
@@ -106,15 +135,37 @@ export function saveContentIdea(
     createdAt: new Date().toISOString()
   };
 
-  ideas.unshift(newIdea);
-
-  writeStorage(ideas);
+  if (blobStore) {
+    await blobStore.set(
+      `idea-${newIdea.id}`,
+      JSON.stringify(newIdea)
+    );
+  } else {
+    const ideas = readLocalStorage();
+    ideas.unshift(newIdea);
+    writeLocalStorage(ideas);
+  }
 
   return newIdea;
 }
 
-export function deleteContentIdea(id: string): boolean {
-  const ideas = readStorage();
+export async function deleteContentIdea(
+  id: string
+): Promise<boolean> {
+  if (blobStore) {
+    const key = `idea-${id}`;
+
+    const existing = await blobStore.get(key);
+
+    if (existing === null) {
+      return false;
+    }
+
+    await blobStore.delete(key);
+    return true;
+  }
+
+  const ideas = readLocalStorage();
 
   const updatedIdeas = ideas.filter(
     (idea) => idea.id !== id
@@ -124,7 +175,7 @@ export function deleteContentIdea(id: string): boolean {
     return false;
   }
 
-  writeStorage(updatedIdeas);
+  writeLocalStorage(updatedIdeas);
 
   return true;
 }
