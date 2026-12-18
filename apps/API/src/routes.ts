@@ -10,7 +10,7 @@ import {
 } from "./services/contentStore.js";
 
 import { getCompanyKnowledge } from "./services/knowledgeService.js";
-import { buildAgentSystemPrompt } from "./services/agentPromptService.js";
+
 import { generateAIResponse, getAIConfiguration } from "./services/aiService.js";
 import { knowledgeDirectory } from "./services/knowledgePaths.js";
 
@@ -257,27 +257,6 @@ router.get("/knowledge", (_req, res) => {
 });
 
 // Agent instructions
-router.get("/agent/instructions", (_req, res) => {
-  try {
-    const systemPrompt = buildAgentSystemPrompt();
-    const aiConfiguration = getAIConfiguration();
-
-    return res.json({
-      success: true,
-      agent: "ET Autopilot",
-      status: "instructions_ready",
-      aiConnected: aiConfiguration.configured,
-      systemPrompt
-    });
-  } catch (error) {
-    console.error("Agent instruction error:", error);
-
-    return res.status(500).json({
-      success: false,
-      error: "Unable to build agent instructions."
-    });
-  }
-});
 
 // AI agent conversation
 router.post("/agent/chat", aiRateLimit, async (req, res) => {
