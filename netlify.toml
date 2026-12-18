@@ -1,6 +1,6 @@
 
 [build]
-  command = "npm install && npm install --prefix apps/api && npm install --prefix apps/web && npm run build --prefix apps/web"
+  command = "npm install && npm install --prefix apps/API && npm install --prefix apps/web && npm run build --prefix apps/web"
   publish = "apps/web/dist"
   functions = "netlify/functions"
 
