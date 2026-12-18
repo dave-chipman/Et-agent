@@ -14,11 +14,36 @@ export interface ContentIdea {
 const dataDirectory = path.resolve(process.cwd(), "data");
 const dataFile = path.join(dataDirectory, "content-ideas.json");
 
-const useNetlifyStorage = process.env.NETLIFY === "true";
+type BlobStore = ReturnType<typeof getStore>;
 
-const blobStore = useNetlifyStorage
-  ? getStore("et-autopilot-content")
-  : null;
+let blobStore: BlobStore | null = null;
+
+function getBlobStore(): BlobStore | null {
+  if (process.env.NETLIFY !== "true") {
+    return null;
+  }
+
+  if (!blobStore) {
+    blobStore = getStore("et-autopilot-content");
+  }
+
+  return blobStore;
+}
+
+function isContentIdea(value: unknown): value is ContentIdea {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  const idea = value as Record<string, unknown>;
+
+  return (
+    typeof idea.id === "string" &&
+    typeof idea.text === "string" &&
+    typeof idea.platform === "string" &&
+    typeof idea.createdAt === "string"
+  );
+}
 
 function ensureLocalStorage(): void {
   fs.mkdirSync(dataDirectory, { recursive: true });
@@ -35,26 +60,14 @@ function readLocalStorage(): ContentIdea[] {
     const contents = fs.readFileSync(dataFile, "utf-8");
     const parsed: unknown = JSON.parse(contents);
 
-    if (!Array.isArray(parsed)) {
-      throw new Error("Content storage must contain an array.");
+    if (
+      !Array.isArray(parsed) ||
+      !parsed.every(isContentIdea)
+    ) {
+      throw new Error("Invalid content storage records.");
     }
 
-    const validIdeas = parsed.every((idea) => {
-      return (
-        typeof idea === "object" &&
-        idea !== null &&
-        typeof idea.id === "string" &&
-        typeof idea.text === "string" &&
-        typeof idea.platform === "string" &&
-        typeof idea.createdAt === "string"
-      );
-    });
-
-    if (!validIdeas) {
-      throw new Error("Content storage contains invalid records.");
-    }
-
-    return parsed as ContentIdea[];
+    return parsed;
   } catch (error) {
     console.error("Content storage could not be read:", error);
 
@@ -92,21 +105,33 @@ function writeLocalStorage(ideas: ContentIdea[]): void {
 }
 
 export async function getContentIdeas(): Promise<ContentIdea[]> {
-  if (!blobStore) {
+  const store = getBlobStore();
+
+  if (!store) {
     return readLocalStorage();
   }
 
-  const { blobs } = await blobStore.list({
+  const { blobs } = await store.list({
     prefix: "idea-"
   });
 
   const ideas = await Promise.all(
     blobs.map(async (blob) => {
-      const idea = await blobStore.get(blob.key, {
+      const idea: unknown = await store.get(blob.key, {
         type: "json"
       });
 
-      return idea as ContentIdea | null;
+      if (idea === null) {
+        return null;
+      }
+
+      if (!isContentIdea(idea)) {
+        throw new Error(
+          `Invalid content record found: ${blob.key}`
+        );
+      }
+
+      return idea;
     })
   );
 
@@ -135,8 +160,10 @@ export async function saveContentIdea(
     createdAt: new Date().toISOString()
   };
 
-  if (blobStore) {
-    await blobStore.set(
+  const store = getBlobStore();
+
+  if (store) {
+    await store.set(
       `idea-${newIdea.id}`,
       JSON.stringify(newIdea)
     );
@@ -152,16 +179,17 @@ export async function saveContentIdea(
 export async function deleteContentIdea(
   id: string
 ): Promise<boolean> {
-  if (blobStore) {
-    const key = `idea-${id}`;
+  const store = getBlobStore();
 
-    const existing = await blobStore.get(key);
+  if (store) {
+    const key = `idea-${id}`;
+    const existing = await store.get(key);
 
     if (existing === null) {
       return false;
     }
 
-    await blobStore.delete(key);
+    await store.delete(key);
     return true;
   }
 
