@@ -4,7 +4,9 @@ import cors from "cors";
 import dotenv from "dotenv";
 import fs from "node:fs";
 import path from "node:path";
+
 import apiRoutes from "./routes.js";
+import { generalRateLimit } from "./middleware/rateLimit.js";
 
 // Resolve project root
 const projectRoot = path.resolve(process.cwd(), "../..");
@@ -17,25 +19,31 @@ dotenv.config({
 // Create Express application
 const app = express();
 
-// Middleware
+// Allowed frontend origin
+const allowedOrigin =
+  process.env.FRONTEND_URL || "http://localhost:5173";
+
+// CORS protection
 app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:5173"
+  origin: (origin, callback) => {
+    // Allow requests without an Origin header
+    if (!origin || origin === allowedOrigin) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Origin not allowed by CORS."));
+  },
+  methods: ["GET", "POST", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-app.use(express.json({ limit: "1mb" }));
+// Request body protection
+app.use(express.json({
+  limit: "1mb"
+}));
 
-// API routes
-app.use("/api", apiRoutes);
-
-// Company knowledge file
-const companyProfilePath = path.join(
-  projectRoot,
-  "knowledge",
-  "et-tech-profile.json"
-);
-
-// Health check
-app.get("/api/health", (_req, res) => {
+// Health check with rate limiting
+app.get("/api/health", generalRateLimit, (_req, res) => {
   res.json({
     success: true,
     status: "ok",
@@ -46,6 +54,12 @@ app.get("/api/health", (_req, res) => {
 });
 
 // Company profile
+const companyProfilePath = path.join(
+  projectRoot,
+  "knowledge",
+  "et-tech-profile.json"
+);
+
 app.get("/api/company-profile", (_req, res) => {
   try {
     if (!fs.existsSync(companyProfilePath)) {
@@ -84,6 +98,9 @@ app.get("/", (_req, res) => {
   });
 });
 
+// Application API routes
+app.use("/api", apiRoutes);
+
 // Unknown API route handler
 app.use("/api", (_req, res) => {
   res.status(404).json({
@@ -93,10 +110,40 @@ app.use("/api", (_req, res) => {
 });
 
 // General error handler
-app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error("Server error:", error);
+app.use((
+  error: unknown,
+  _req: express.Request,
+  res: express.Response,
+  _next: express.NextFunction
+) => {
+  const requestError = error as {
+    status?: number;
+    message?: string;
+  };
 
-  res.status(500).json({
+  console.error(
+    "Server error:",
+    requestError.message || "Unknown error"
+  );
+
+  if (requestError.message === "Origin not allowed by CORS.") {
+    return res.status(403).json({
+      success: false,
+      error: "This origin is not permitted."
+    });
+  }
+
+  if (
+    error instanceof SyntaxError &&
+    requestError.status === 400
+  ) {
+    return res.status(400).json({
+      success: false,
+      error: "Invalid JSON request body."
+    });
+  }
+
+  return res.status(500).json({
     success: false,
     error: "An unexpected server error occurred."
   });
