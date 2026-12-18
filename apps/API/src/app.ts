@@ -10,6 +10,7 @@ import { requireAuth } from "./middleware/auth.js";
 import { knowledgeDirectory } from "./services/knowledgePaths.js";
 
 const app = express();
+app.set("trust proxy", 1);
 
 const allowedOrigins = new Set(
   [
