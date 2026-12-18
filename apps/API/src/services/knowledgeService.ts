@@ -4,38 +4,80 @@ import path from "node:path";
 
 const projectRoot = path.resolve(process.cwd(), "../..");
 
-const profilePath = path.join(
+const knowledgeDirectory = path.join(
   projectRoot,
-  "knowledge",
+  "knowledge"
+);
+
+const profilePath = path.join(
+  knowledgeDirectory,
   "et-tech-profile.json"
 );
 
 const companyProfilePath = path.join(
-  projectRoot,
-  "knowledge",
+  knowledgeDirectory,
   "ET-TECH-COMPANY-PROFILE.md"
 );
 
 const agentRulesPath = path.join(
-  projectRoot,
-  "knowledge",
+  knowledgeDirectory,
   "ET-AUTOPILOT-AGENT-RULES.md"
 );
 
 function readTextFile(filePath: string): string {
   if (!fs.existsSync(filePath)) {
-    throw new Error(`Knowledge file not found: ${path.basename(filePath)}`);
+    throw new Error(
+      `Required knowledge file is missing: ${path.basename(filePath)}`
+    );
   }
 
-  return fs.readFileSync(filePath, "utf-8");
+  const content = fs.readFileSync(filePath, "utf-8").trim();
+
+  if (!content) {
+    throw new Error(
+      `Knowledge file is empty: ${path.basename(filePath)}`
+    );
+  }
+
+  return content;
+}
+
+function readCompanyProfile(): Record<string, unknown> {
+  const profileText = readTextFile(profilePath);
+
+  let profile: unknown;
+
+  try {
+    profile = JSON.parse(profileText);
+  } catch {
+    throw new Error(
+      "The E.T Tech company profile contains invalid JSON."
+    );
+  }
+
+  if (
+    typeof profile !== "object" ||
+    profile === null ||
+    Array.isArray(profile)
+  ) {
+    throw new Error(
+      "The E.T Tech company profile must contain a JSON object."
+    );
+  }
+
+  return profile as Record<string, unknown>;
 }
 
 export function getCompanyKnowledge() {
-  const profileText = readTextFile(profilePath);
-  const profile = JSON.parse(profileText);
+  const profile = readCompanyProfile();
 
-  const companyDescription = readTextFile(companyProfilePath);
-  const agentRules = readTextFile(agentRulesPath);
+  const companyDescription = readTextFile(
+    companyProfilePath
+  );
+
+  const agentRules = readTextFile(
+    agentRulesPath
+  );
 
   return {
     company: profile,
