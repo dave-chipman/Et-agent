@@ -9,6 +9,9 @@ const INITIAL_MESSAGE = {
     "Hello. I'm ET Autopilot, the intelligent business assistant for E.T Tech. I can help with marketing, content strategy, market research, customer acquisition and business growth. What are we working on?"
 };
 
+const MAX_MESSAGES = 30;
+const MAX_TOTAL_CHARACTERS = 20000;
+
 export default function AgentChat() {
   const [message, setMessage] = useState("");
   const [conversation, setConversation] = useState([
@@ -39,16 +42,31 @@ export default function AgentChat() {
     setConversation(updatedConversation);
 
     try {
+      // Exclude the opening greeting from the API request.
+      // Keep only the most recent messages.
+      const messages = updatedConversation
+        .slice(1)
+        .map(({ role, content }) => ({ role, content }))
+        .slice(-MAX_MESSAGES);
+
+      // Keep the request within the backend character limit.
+      while (
+        messages.length > 1 &&
+        messages.reduce(
+          (total, item) => total + item.content.length,
+          0
+        ) > MAX_TOTAL_CHARACTERS
+      ) {
+        messages.shift();
+      }
+
       const response = await fetch(`${API_URL}/api/agent/chat`, {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          messages: updatedConversation
-            .filter((item) => item !== INITIAL_MESSAGE)
-            .map(({ role, content }) => ({ role, content }))
-        })
+        body: JSON.stringify({ messages })
       });
 
       const result = await response.json();
@@ -67,16 +85,10 @@ export default function AgentChat() {
         }
       ]);
     } catch (err) {
-      setError(err.message);
-
-      setConversation((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content:
-            "I couldn't complete that request. Please check the API connection and AI provider configuration."
-        }
-      ]);
+      setError(
+        err.message ||
+        "Unable to connect to ET Autopilot."
+      );
     } finally {
       setLoading(false);
     }
@@ -159,8 +171,8 @@ export default function AgentChat() {
       </form>
 
       <p className="chat-disclaimer">
-        Conversation context is sent with each message. AI responses
-        require a configured and working AI provider.
+        Recent conversation context is sent with each message.
+        AI responses require a configured and working AI provider.
       </p>
     </section>
   );
