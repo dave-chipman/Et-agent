@@ -1,13 +1,16 @@
-import { buildAgentSystemPrompt } from "./services/agentPromptService.js";
+
 import { Router } from "express";
 import fs from "node:fs";
 import path from "node:path";
+
 import {
   getContentIdeas,
   saveContentIdea,
   deleteContentIdea
 } from "./services/contentStore.js";
+
 import { getCompanyKnowledge } from "./services/knowledgeService.js";
+import { buildAgentSystemPrompt } from "./services/agentPromptService.js";
 import { generateAIResponse } from "./services/aiService.js";
 
 const router = Router();
@@ -59,7 +62,7 @@ router.get("/company", (_req, res) => {
   }
 });
 
-// Planned modules
+// Application modules
 router.get("/modules", (_req, res) => {
   res.json({
     success: true,
@@ -73,7 +76,6 @@ router.get("/modules", (_req, res) => {
     ]
   });
 });
-
 
 // Retrieve saved content ideas
 router.get("/content-ideas", (_req, res) => {
@@ -158,7 +160,6 @@ router.delete("/content-ideas/:id", (req, res) => {
   }
 });
 
-
 // Complete E.T Tech knowledge
 router.get("/knowledge", (_req, res) => {
   try {
@@ -178,7 +179,7 @@ router.get("/knowledge", (_req, res) => {
   }
 });
 
-
+// Agent instructions
 router.get("/agent/instructions", (_req, res) => {
   try {
     const systemPrompt = buildAgentSystemPrompt();
@@ -200,22 +201,63 @@ router.get("/agent/instructions", (_req, res) => {
   }
 });
 
-
+// AI agent conversation
 router.post("/agent/chat", async (req, res) => {
   try {
-    const message = req.body?.message;
+    const messages = req.body?.messages;
 
-    if (typeof message !== "string" || !message.trim()) {
+    if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({
         success: false,
-        error: "Please provide a message."
+        error: "A conversation history is required."
       });
     }
 
-    if (message.length > 5000) {
+    if (messages.length > 30) {
       return res.status(400).json({
         success: false,
-        error: "Messages cannot exceed 5000 characters."
+        error: "Conversation history cannot exceed 30 messages."
+      });
+    }
+
+    const validMessages = [];
+
+    for (const message of messages) {
+      if (
+        !message ||
+        !["user", "assistant"].includes(message.role) ||
+        typeof message.content !== "string" ||
+        !message.content.trim() ||
+        message.content.length > 5000
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: "The conversation contains an invalid message."
+        });
+      }
+
+      validMessages.push({
+        role: message.role,
+        content: message.content.trim()
+      });
+    }
+
+    if (validMessages[validMessages.length - 1].role !== "user") {
+      return res.status(400).json({
+        success: false,
+        error: "The latest conversation message must be from the user."
+      });
+    }
+
+    const totalCharacters = validMessages.reduce(
+      (total, message) => total + message.content.length,
+      0
+    );
+
+    if (totalCharacters > 20000) {
+      return res.status(400).json({
+        success: false,
+        error: "The conversation is too long. Start a new conversation."
       });
     }
 
@@ -223,12 +265,7 @@ router.post("/agent/chat", async (req, res) => {
 
     const result = await generateAIResponse({
       systemPrompt,
-      messages: [
-        {
-          role: "user",
-          content: message.trim()
-        }
-      ]
+      messages: validMessages
     });
 
     if (!result.success) {
@@ -241,11 +278,9 @@ router.post("/agent/chat", async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      error: "The agent could not process your message."
+      error: "The agent could not process your conversation."
     });
   }
 });
-
-
 
 export default router;
