@@ -1,4 +1,4 @@
-
+up
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
 :root {
@@ -718,4 +718,42 @@ button {
   .panel {
     padding: 17px;
   }
+}
+
+/* Content Studio improvements */
+
+.idea-row {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.idea-row > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.idea-row p {
+  overflow-wrap: anywhere;
+  margin: 10px 0 6px;
+}
+
+.delete-button {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border: 1px solid #70404a;
+  border-radius: 6px;
+  background: #321d27;
+  color: #ff9ba9;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.delete-button:hover {
+  background: #512632;
+}
+
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
