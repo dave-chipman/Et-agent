@@ -2,12 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const projectRoot = path.resolve(process.cwd(), "../..");
-
-const knowledgeDirectory = path.join(
-  projectRoot,
-  "knowledge"
-);
+import { knowledgeDirectory } from "./knowledgePaths.js";
 
 const profilePath = path.join(
   knowledgeDirectory,
