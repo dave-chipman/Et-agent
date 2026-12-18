@@ -7,6 +7,7 @@ import {
   saveContentIdea,
   deleteContentIdea
 } from "./services/contentStore.js";
+import { getCompanyKnowledge } from "./services/knowledgeService.js";
 
 const router = Router();
 
@@ -157,4 +158,23 @@ router.delete("/content-ideas/:id", (req, res) => {
 });
 
 
+// Complete E.T Tech knowledge
+router.get("/knowledge", (_req, res) => {
+  try {
+    const knowledge = getCompanyKnowledge();
+
+    return res.json({
+      success: true,
+      data: knowledge
+    });
+  } catch (error) {
+    console.error("Knowledge retrieval error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Unable to load E.T Tech knowledge files."
+    });
+  }
+});
+           
 export default router;
