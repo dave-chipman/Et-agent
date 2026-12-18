@@ -10,12 +10,18 @@ import { knowledgeDirectory } from "./services/knowledgePaths.js";
 
 const app = express();
 
-const allowedOrigin =
-  process.env.FRONTEND_URL || "http://localhost:5173";
+const allowedOrigins = new Set(
+  [
+    "http://localhost:5173",
+    process.env.FRONTEND_URL,
+    process.env.URL,
+    process.env.DEPLOY_PRIME_URL
+  ].filter(Boolean)
+);
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || origin === allowedOrigin) {
+    if (!origin || allowedOrigins.has(origin)) {
       return callback(null, true);
     }
 
