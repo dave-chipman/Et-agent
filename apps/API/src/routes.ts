@@ -19,6 +19,18 @@ import {
   aiRateLimit
 } from "./middleware/rateLimit.js";
 
+
+import {
+  verifyAccessPassword,
+  createSessionToken,
+  setSessionCookie,
+  clearSessionCookie,
+  requireAuth
+} from "./middleware/auth.js";
+
+import { authRateLimit } from "./middleware/rateLimit.js";
+
+
 const router = Router();
 
 const companyProfilePath = path.join(
@@ -27,6 +39,56 @@ const companyProfilePath = path.join(
 );
 
 router.use(generalRateLimit);
+
+
+// Admin login
+router.post("/auth/login", authRateLimit, (req, res) => {
+  const password = req.body?.password;
+
+  if (typeof password !== "string" || !password) {
+    return res.status(400).json({
+      success: false,
+      error: "Password is required."
+    });
+  }
+
+  if (!verifyAccessPassword(password)) {
+    return res.status(401).json({
+      success: false,
+      error: "Invalid password."
+    });
+  }
+
+  setSessionCookie(res);
+
+  return res.json({
+    success: true,
+    authenticated: true,
+    message: "Login successful."
+  });
+});
+
+// Admin logout
+router.post("/auth/logout", (_req, res) => {
+  clearSessionCookie(res);
+
+  return res.json({
+    success: true,
+    message: "Logged out successfully."
+  });
+});
+
+// Require authentication for all remaining API routes
+router.use(requireAuth);
+
+// Check current login session
+router.get("/auth/session", (_req, res) => {
+  res.json({
+    success: true,
+    authenticated: true
+  });
+});
+
 
 // System status
 router.get("/status", (_req, res) => {
