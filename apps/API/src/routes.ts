@@ -11,7 +11,8 @@ import {
 
 import { getCompanyKnowledge } from "./services/knowledgeService.js";
 import { buildAgentSystemPrompt } from "./services/agentPromptService.js";
-import { generateAIResponse } from "./services/aiService.js";
+import { generateAIResponse, getAIConfiguration } from "./services/aiService.js";
+import { knowledgeDirectory } from "./services/knowledgePaths.js";
 
 import {
   generalRateLimit,
@@ -20,24 +21,24 @@ import {
 
 const router = Router();
 
-const projectRoot = path.resolve(process.cwd(), "../..");
-
 const companyProfilePath = path.join(
-  projectRoot,
-  "knowledge",
+  knowledgeDirectory,
   "et-tech-profile.json"
 );
 
-// Apply general protection to all API routes
 router.use(generalRateLimit);
 
 // System status
 router.get("/status", (_req, res) => {
+  const aiConfiguration = getAIConfiguration();
+
   res.json({
     success: true,
     application: "ET Autopilot",
     company: "E.T Tech",
     status: "operational",
+    aiConfigured: aiConfiguration.configured,
+    aiProvider: aiConfiguration.provider,
     version: "1.0.0"
   });
 });
@@ -86,11 +87,13 @@ router.get("/modules", (_req, res) => {
 });
 
 // Retrieve saved content ideas
-router.get("/content-ideas", (_req, res) => {
+router.get("/content-ideas", async (_req, res) => {
   try {
+    const ideas = await getContentIdeas();
+
     return res.json({
       success: true,
-      data: getContentIdeas()
+      data: ideas
     });
   } catch (error) {
     console.error("Content retrieval error:", error);
@@ -103,7 +106,7 @@ router.get("/content-ideas", (_req, res) => {
 });
 
 // Save a new content idea
-router.post("/content-ideas", (req, res) => {
+router.post("/content-ideas", async (req, res) => {
   const { text, platform } = req.body ?? {};
 
   if (
@@ -129,7 +132,7 @@ router.post("/content-ideas", (req, res) => {
   }
 
   try {
-    const idea = saveContentIdea(text, platform);
+    const idea = await saveContentIdea(text, platform);
 
     return res.status(201).json({
       success: true,
@@ -146,9 +149,9 @@ router.post("/content-ideas", (req, res) => {
 });
 
 // Delete a content idea
-router.delete("/content-ideas/:id", (req, res) => {
+router.delete("/content-ideas/:id", async (req, res) => {
   try {
-    const deleted = deleteContentIdea(req.params.id);
+    const deleted = await deleteContentIdea(req.params.id);
 
     if (!deleted) {
       return res.status(404).json({
@@ -194,12 +197,13 @@ router.get("/knowledge", (_req, res) => {
 router.get("/agent/instructions", (_req, res) => {
   try {
     const systemPrompt = buildAgentSystemPrompt();
+    const aiConfiguration = getAIConfiguration();
 
     return res.json({
       success: true,
       agent: "ET Autopilot",
       status: "instructions_ready",
-      aiConnected: false,
+      aiConnected: aiConfiguration.configured,
       systemPrompt
     });
   } catch (error) {
