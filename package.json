@@ -1,0 +1,16 @@
+
+{
+  "name": "et-autopilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E.T Tech intelligent business and marketing automation platform",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix apps/web\" \"npm run dev --prefix apps/api\"",
+    "dev:web": "npm run dev --prefix apps/web",
+    "dev:api": "npm run dev --prefix apps/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
