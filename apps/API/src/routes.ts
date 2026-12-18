@@ -13,6 +13,11 @@ import { getCompanyKnowledge } from "./services/knowledgeService.js";
 import { buildAgentSystemPrompt } from "./services/agentPromptService.js";
 import { generateAIResponse } from "./services/aiService.js";
 
+import {
+  generalRateLimit,
+  aiRateLimit
+} from "./middleware/rateLimit.js";
+
 const router = Router();
 
 const projectRoot = path.resolve(process.cwd(), "../..");
@@ -22,6 +27,9 @@ const companyProfilePath = path.join(
   "knowledge",
   "et-tech-profile.json"
 );
+
+// Apply general protection to all API routes
+router.use(generalRateLimit);
 
 // System status
 router.get("/status", (_req, res) => {
@@ -110,10 +118,13 @@ router.post("/content-ideas", (req, res) => {
     });
   }
 
-  if (text.trim().length > 5000) {
+  if (
+    text.trim().length > 5000 ||
+    platform.trim().length > 100
+  ) {
     return res.status(400).json({
       success: false,
-      error: "Content ideas cannot exceed 5000 characters."
+      error: "Content text or platform name is too long."
     });
   }
 
@@ -202,7 +213,7 @@ router.get("/agent/instructions", (_req, res) => {
 });
 
 // AI agent conversation
-router.post("/agent/chat", async (req, res) => {
+router.post("/agent/chat", aiRateLimit, async (req, res) => {
   try {
     const messages = req.body?.messages;
 
