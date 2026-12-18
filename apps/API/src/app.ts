@@ -6,6 +6,7 @@ import fs from "node:fs";
 
 import apiRoutes from "./routes.js";
 import { generalRateLimit } from "./middleware/rateLimit.js";
+import { requireAuth } from "./middleware/auth.js";
 import { knowledgeDirectory } from "./services/knowledgePaths.js";
 
 const app = express();
@@ -16,7 +17,7 @@ const allowedOrigins = new Set(
     process.env.FRONTEND_URL,
     process.env.URL,
     process.env.DEPLOY_PRIME_URL
-  ].filter(Boolean)
+  ].filter((value): value is string => Boolean(value))
 );
 
 app.use(cors({
@@ -27,6 +28,7 @@ app.use(cors({
 
     return callback(new Error("Origin not allowed by CORS."));
   },
+  credentials: true,
   methods: ["GET", "POST", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
@@ -35,6 +37,7 @@ app.use(express.json({
   limit: "1mb"
 }));
 
+// Public health check
 app.get("/api/health", generalRateLimit, (_req, res) => {
   res.json({
     success: true,
@@ -45,12 +48,24 @@ app.get("/api/health", generalRateLimit, (_req, res) => {
   });
 });
 
+// Public API root
+app.get("/", (_req, res) => {
+  res.json({
+    application: "ET Autopilot",
+    company: "E.T Tech",
+    status: "running",
+    api: "/api",
+    health: "/api/health"
+  });
+});
+
+// Protect the company profile endpoint
 const companyProfilePath = path.join(
   knowledgeDirectory,
   "et-tech-profile.json"
 );
 
-app.get("/api/company-profile", (_req, res) => {
+app.get("/api/company-profile", requireAuth, (_req, res) => {
   try {
     if (!fs.existsSync(companyProfilePath)) {
       return res.status(404).json({
@@ -77,16 +92,8 @@ app.get("/api/company-profile", (_req, res) => {
   }
 });
 
-app.get("/", (_req, res) => {
-  res.json({
-    application: "ET Autopilot",
-    company: "E.T Tech",
-    status: "running",
-    api: "/api",
-    health: "/api/health"
-  });
-});
-
+// Other API routes
+// Login and logout remain public; routes.ts protects everything else.
 app.use("/api", apiRoutes);
 
 app.use("/api", (_req, res) => {
@@ -96,6 +103,7 @@ app.use("/api", (_req, res) => {
   });
 });
 
+// Global error handler
 app.use((
   error: unknown,
   _req: express.Request,
