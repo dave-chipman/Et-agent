@@ -1,0 +1,134 @@
+
+import express from "express";
+import cors from "cors";
+import fs from "node:fs";
+import path from "node:path";
+
+import apiRoutes from "./routes.js";
+import { generalRateLimit } from "./middleware/rateLimit.js";
+
+const app = express();
+
+const projectRoot = path.resolve(process.cwd(), "../..");
+
+const allowedOrigin =
+  process.env.FRONTEND_URL || "http://localhost:5173";
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || origin === allowedOrigin) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Origin not allowed by CORS."));
+  },
+  methods: ["GET", "POST", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
+app.use(express.json({
+  limit: "1mb"
+}));
+
+app.get("/api/health", generalRateLimit, (_req, res) => {
+  res.json({
+    success: true,
+    status: "ok",
+    application: "ET Autopilot",
+    version: "1.0.0",
+    environment: process.env.NODE_ENV || "development"
+  });
+});
+
+const companyProfilePath = path.join(
+  projectRoot,
+  "knowledge",
+  "et-tech-profile.json"
+);
+
+app.get("/api/company-profile", (_req, res) => {
+  try {
+    if (!fs.existsSync(companyProfilePath)) {
+      return res.status(404).json({
+        success: false,
+        error: "E.T Tech company profile was not found."
+      });
+    }
+
+    const profile = JSON.parse(
+      fs.readFileSync(companyProfilePath, "utf-8")
+    );
+
+    return res.json({
+      success: true,
+      data: profile
+    });
+  } catch (error) {
+    console.error("Company profile error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Unable to load the company profile."
+    });
+  }
+});
+
+app.get("/", (_req, res) => {
+  res.json({
+    application: "ET Autopilot",
+    company: "E.T Tech",
+    status: "running",
+    api: "/api",
+    health: "/api/health"
+  });
+});
+
+app.use("/api", apiRoutes);
+
+app.use("/api", (_req, res) => {
+  res.status(404).json({
+    success: false,
+    error: "API endpoint not found."
+  });
+});
+
+app.use((
+  error: unknown,
+  _req: express.Request,
+  res: express.Response,
+  _next: express.NextFunction
+) => {
+  const requestError = error as {
+    status?: number;
+    message?: string;
+  };
+
+  console.error(
+    "Server error:",
+    requestError.message || "Unknown error"
+  );
+
+  if (requestError.message === "Origin not allowed by CORS.") {
+    return res.status(403).json({
+      success: false,
+      error: "This origin is not permitted."
+    });
+  }
+
+  if (
+    error instanceof SyntaxError &&
+    requestError.status === 400
+  ) {
+    return res.status(400).json({
+      success: false,
+      error: "Invalid JSON request body."
+    });
+  }
+
+  return res.status(500).json({
+    success: false,
+    error: "An unexpected server error occurred."
+  });
+});
+
+export default app;
