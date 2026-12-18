@@ -6,11 +6,12 @@
   "description": "E.T Tech intelligent business and marketing automation platform",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run dev --prefix apps/web\" \"npm run dev --prefix apps/api\"",
+    "dev": "concurrently \"npm run dev --prefix apps/web\" \"npm run dev --prefix apps/API\"",
     "dev:web": "npm run dev --prefix apps/web",
-    "dev:api": "npm run dev --prefix apps/api"
+    "dev:api": "npm run dev --prefix apps/API"
   },
   "dependencies": {
+    "@netlify/blobs": "^8.2.0",
     "express": "^4.21.2",
     "serverless-http": "^3.2.0"
   },
