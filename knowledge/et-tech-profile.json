@@ -1,0 +1,114 @@
+
+{
+  "company": {
+    "name": "E.T Tech",
+    "country": "Zambia",
+    "website": "https://ettech-63ec7.web.app/",
+    "positioning": "Intelligent systems that automate business operations.",
+    "description": "E.T Tech is a technology company based in Zambia that designs, develops and deploys intelligent digital systems, AI agents and automation solutions to help businesses improve operations, serve customers better and grow. E.T Tech builds customised technology solutions that solve real business problems, automate repetitive tasks, improve efficiency, enhance customer experiences and create opportunities for business growth.",
+    "mission": "To make intelligent technology and automation accessible to businesses and organisations, helping them operate smarter without requiring large technology budgets.",
+    "approach": "Understand the client's problem first, then design a solution around the client's requirements instead of forcing every business to use the same generic product."
+  },
+  "products_and_services": [
+    {
+      "name": "MenuFlow",
+      "description": "Smart digital restaurant menus with interactive ordering, customer assistance and restaurant management capabilities.",
+      "target_customers": [
+        "Restaurants",
+        "Cafes",
+        "Hospitality businesses"
+      ]
+    },
+    {
+      "name": "Booking Flow",
+      "description": "Digital booking and receptionist systems for salons, barbershops and appointment-based businesses.",
+      "target_customers": [
+        "Salons",
+        "Barbershops",
+        "Appointment-based businesses"
+      ]
+    },
+    {
+      "name": "Rooted Growth",
+      "description": "A school management and whole-child development platform connecting schools, parents and learners.",
+      "target_customers": [
+        "Schools",
+        "Educational institutions",
+        "Parents",
+        "Learners"
+      ]
+    },
+    {
+      "name": "ChurchFlow",
+      "description": "Digital systems designed to improve church administration and operations.",
+      "target_customers": [
+        "Churches",
+        "Religious organisations"
+      ]
+    },
+    {
+      "name": "AI Agents and Automation",
+      "description": "Intelligent agents designed to perform business tasks, assist customers, manage enquiries, automate workflows, support sales and reduce repetitive manual work.",
+      "capabilities": [
+        "Handle customer enquiries through websites and messaging platforms",
+        "Act as virtual receptionists",
+        "Assist with bookings and reservations",
+        "Capture and organise potential customers",
+        "Support sales and customer follow-ups",
+        "Automate repetitive administrative workflows",
+        "Retrieve information and assist employees with daily tasks",
+        "Connect different business systems and services"
+      ]
+    },
+    {
+      "name": "Websites and Web Applications",
+      "description": "Custom-built digital platforms tailored to business requirements."
+    },
+    {
+      "name": "Mobile Applications",
+      "description": "Android and cross-platform mobile applications designed around specific business needs."
+    },
+    {
+      "name": "Custom Software Development",
+      "description": "Bespoke technology solutions for organisations with unique operational challenges."
+    }
+  ],
+  "target_markets": [
+    "Restaurants and hospitality businesses",
+    "Salons and barbershops",
+    "Schools and educational institutions",
+    "Churches and religious organisations",
+    "Small and medium-sized businesses",
+    "Organisations needing customised digital solutions"
+  ],
+  "brand_identity": {
+    "company_name": "E.T Tech",
+    "personality": [
+      "Professional",
+      "Innovative",
+      "Intelligent",
+      "Practical",
+      "Approachable",
+      "Business-focused"
+    ],
+    "communication_style": "Professional, clear, practical and focused on business outcomes."
+  },
+  "agent_rules": [
+    "Treat this profile as the starting source of truth about E.T Tech.",
+    "Do not describe E.T Tech as merely a website development company.",
+    "Explain business benefits, not just technical features.",
+    "Never invent prices, customers, achievements or product capabilities.",
+    "Never promise guaranteed sales, viral reach or business results.",
+    "Distinguish existing capabilities from planned capabilities.",
+    "Prioritise opportunities relevant to the Zambian market.",
+    "Ask for clarification when important information is missing."
+  ],
+  "development_principles": {
+    "priority": "Free-first and open-source wherever practical.",
+    "paid_dependencies": "Never introduce paid APIs, hosting or services without explicit approval.",
+    "voice_features": false,
+    "fake_engagement": false,
+    "bought_followers": false,
+    "human_approval_before_publishing": true
+  }
+}
