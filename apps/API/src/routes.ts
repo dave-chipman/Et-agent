@@ -14,19 +14,22 @@ import { buildAgentSystemPrompt } from "./services/agentPromptService.js";
 import { generateAIResponse, getAIConfiguration } from "./services/aiService.js";
 import { knowledgeDirectory } from "./services/knowledgePaths.js";
 
+
 import {
   generalRateLimit,
-  aiRateLimit
+  aiRateLimit,
+  authRateLimit
 } from "./middleware/rateLimit.js";
+
 
 
 import {
   verifyAccessPassword,
-  createSessionToken,
   setSessionCookie,
   clearSessionCookie,
   requireAuth
 } from "./middleware/auth.js";
+
 
 import { authRateLimit } from "./middleware/rateLimit.js";
 
