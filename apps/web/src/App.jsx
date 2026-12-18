@@ -7,12 +7,12 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const navigation = [
   { id: "overview", label: "Overview", icon: "◫" },
   { id: "agents", label: "AI Agents", icon: "✳" },
+  { id: "chat", label: "Autopilot Chat", icon: "◉" },
   { id: "content", label: "Content Studio", icon: "▤" },
   { id: "growth", label: "Growth Engine", icon: "↗" },
   { id: "audience", label: "Audience", icon: "◎" },
   { id: "analytics", label: "Analytics", icon: "▥" },
-  { id: "settings", label: "Settings", icon: "⚙" },
-  { id: "chat", label: "Autopilot Chat", icon: "◉" },
+  { id: "settings", label: "Settings", icon: "⚙" }
 ];
 
 const agents = [
@@ -206,7 +206,6 @@ function Agents() {
   );
 }
 
-
 function ContentStudio() {
   const [idea, setIdea] = useState("");
   const [platform, setPlatform] = useState("Facebook");
@@ -384,8 +383,6 @@ function ContentStudio() {
   );
 }
 
-  
-
 function Growth() {
   return (
     <>
@@ -511,16 +508,21 @@ export default function App() {
     switch (activePage) {
       case "agents":
         return <Agents />;
-        case "chat":
-  return <AgentChat />;
+
+      case "chat":
+        return <AgentChat />;
+
       case "content":
         return <ContentStudio />;
+
       case "growth":
         return <Growth />;
+
       case "audience":
       case "analytics":
       case "settings":
         return <Placeholder section={activePage} />;
+
       default:
         return <Overview apiStatus={apiStatus} profile={profile} />;
     }
