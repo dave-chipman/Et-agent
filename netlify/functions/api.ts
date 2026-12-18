@@ -1,7 +1,7 @@
 
 import { connectLambda } from "@netlify/blobs";
 import serverless from "serverless-http";
-import app from "../../apps/api/src/app.js";
+import app from "../../apps/API/src/app.js";
 
 const expressHandler = serverless(app);
 
