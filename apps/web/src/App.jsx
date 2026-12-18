@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import AgentChat from "./components/AgentChat.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
@@ -10,7 +11,8 @@ const navigation = [
   { id: "growth", label: "Growth Engine", icon: "↗" },
   { id: "audience", label: "Audience", icon: "◎" },
   { id: "analytics", label: "Analytics", icon: "▥" },
-  { id: "settings", label: "Settings", icon: "⚙" }
+  { id: "settings", label: "Settings", icon: "⚙" },
+  { id: "chat", label: "Autopilot Chat", icon: "◉" },
 ];
 
 const agents = [
@@ -509,6 +511,8 @@ export default function App() {
     switch (activePage) {
       case "agents":
         return <Agents />;
+        case "chat":
+  return <AgentChat />;
       case "content":
         return <ContentStudio />;
       case "growth":
