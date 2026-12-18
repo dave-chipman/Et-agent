@@ -1,4 +1,4 @@
-
+import { buildAgentSystemPrompt } from "./services/agentPromptService.js";
 import { Router } from "express";
 import fs from "node:fs";
 import path from "node:path";
@@ -176,5 +176,28 @@ router.get("/knowledge", (_req, res) => {
     });
   }
 });
-           
+
+
+router.get("/agent/instructions", (_req, res) => {
+  try {
+    const systemPrompt = buildAgentSystemPrompt();
+
+    return res.json({
+      success: true,
+      agent: "ET Autopilot",
+      status: "instructions_ready",
+      aiConnected: false,
+      systemPrompt
+    });
+  } catch (error) {
+    console.error("Agent instruction error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Unable to build agent instructions."
+    });
+  }
+});
+
+
 export default router;
