@@ -31,8 +31,6 @@ import {
 } from "./middleware/auth.js";
 
 
-import { authRateLimit } from "./middleware/rateLimit.js";
-
 
 const router = Router();
 
