@@ -927,3 +927,45 @@ button {
   }
 }
 
+
+/* New conversation button */
+
+.agent-chat-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.new-chat-button {
+  padding: 7px 12px;
+  border: 1px solid #344b68;
+  border-radius: 7px;
+  background: #1b2b40;
+  color: #c6d8ef;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.new-chat-button:hover {
+  background: #29415f;
+}
+
+.new-chat-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .agent-chat-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .agent-chat-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
