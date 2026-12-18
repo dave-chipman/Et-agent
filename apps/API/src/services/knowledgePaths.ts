@@ -1,17 +1,15 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const currentDirectory = path.dirname(
-  fileURLToPath(import.meta.url)
-);
 
 const possibleDirectories = [
-  path.resolve(currentDirectory, "../../../../knowledge"),
   path.resolve(process.cwd(), "knowledge"),
-  path.resolve(process.cwd(), "../../knowledge")
-];
+  path.resolve(process.cwd(), "../knowledge"),
+  path.resolve(process.cwd(), "../../knowledge"),
+  process.env.LAMBDA_TASK_ROOT
+    ? path.resolve(process.env.LAMBDA_TASK_ROOT, "knowledge")
+    : ""
+].filter(Boolean);
 
 const knowledgeDirectory = possibleDirectories.find(
   (directory) =>
