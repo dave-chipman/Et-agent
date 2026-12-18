@@ -2,6 +2,11 @@
 import { Router } from "express";
 import fs from "node:fs";
 import path from "node:path";
+import {
+  getContentIdeas,
+  saveContentIdea,
+  deleteContentIdea
+} from "./services/contentStore.js";
 
 const router = Router();
 
@@ -66,5 +71,90 @@ router.get("/modules", (_req, res) => {
     ]
   });
 });
+
+
+// Retrieve saved content ideas
+router.get("/content-ideas", (_req, res) => {
+  try {
+    return res.json({
+      success: true,
+      data: getContentIdeas()
+    });
+  } catch (error) {
+    console.error("Content retrieval error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Unable to retrieve content ideas."
+    });
+  }
+});
+
+// Save a new content idea
+router.post("/content-ideas", (req, res) => {
+  const { text, platform } = req.body ?? {};
+
+  if (
+    typeof text !== "string" ||
+    !text.trim() ||
+    typeof platform !== "string" ||
+    !platform.trim()
+  ) {
+    return res.status(400).json({
+      success: false,
+      error: "A valid content idea and platform are required."
+    });
+  }
+
+  if (text.trim().length > 5000) {
+    return res.status(400).json({
+      success: false,
+      error: "Content ideas cannot exceed 5000 characters."
+    });
+  }
+
+  try {
+    const idea = saveContentIdea(text, platform);
+
+    return res.status(201).json({
+      success: true,
+      data: idea
+    });
+  } catch (error) {
+    console.error("Content saving error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Unable to save content idea."
+    });
+  }
+});
+
+// Delete a content idea
+router.delete("/content-ideas/:id", (req, res) => {
+  try {
+    const deleted = deleteContentIdea(req.params.id);
+
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        error: "Content idea not found."
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "Content idea deleted."
+    });
+  } catch (error) {
+    console.error("Content deletion error:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Unable to delete content idea."
+    });
+  }
+});
+
 
 export default router;
