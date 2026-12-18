@@ -7,43 +7,23 @@ const currentDirectory = path.dirname(
   fileURLToPath(import.meta.url)
 );
 
-function getAncestors(directory: string): string[] {
-  const paths: string[] = [];
-  let current = path.resolve(directory);
-
-  for (let i = 0; i < 6; i++) {
-    paths.push(current);
-
-    const parent = path.dirname(current);
-
-    if (parent === current) break;
-
-    current = parent;
-  }
-
-  return paths;
-}
-
-const searchDirectories = [
-  ...getAncestors(process.cwd()),
-  ...getAncestors(currentDirectory)
+const possibleDirectories = [
+  path.resolve(currentDirectory, "../../../../knowledge"),
+  path.resolve(process.cwd(), "knowledge"),
+  path.resolve(process.cwd(), "../../knowledge")
 ];
 
-const uniqueDirectories = [...new Set(searchDirectories)];
-
-const projectRoot = uniqueDirectories.find((directory) =>
-  fs.existsSync(
-    path.join(directory, "knowledge", "et-tech-profile.json")
-  )
+const knowledgeDirectory = possibleDirectories.find(
+  (directory) =>
+    fs.existsSync(
+      path.join(directory, "et-tech-profile.json")
+    )
 );
 
-if (!projectRoot) {
+if (!knowledgeDirectory) {
   throw new Error(
-    "E.T Tech knowledge directory could not be located."
+    "E.T Tech knowledge files could not be located. Check Netlify included_files configuration."
   );
 }
 
-export const knowledgeDirectory = path.join(
-  projectRoot,
-  "knowledge"
-);
+export { knowledgeDirectory };
