@@ -4,14 +4,11 @@ import cors from "cors";
 import dotenv from "dotenv";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+
 
 // Resolve project directories
-const currentFile = fileURLToPath(import.meta.url);
-const currentDirectory = path.dirname(currentFile);
-
-const projectRoot = path.resolve(currentDirectory, "../../..");
-
+// Resolve the project root
+const projectRoot = path.resolve(process.cwd(), "../..");
 // Load environment variables from the project root
 dotenv.config({
   path: path.join(projectRoot, ".env")
